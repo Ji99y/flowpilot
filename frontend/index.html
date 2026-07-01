@@ -1,0 +1,3536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowPilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+
+/* ── Tokens ── */
+:root {
+  --bg:        #08090d;
+  --s1:        #0f1117;
+  --s2:        #14161e;
+  --s3:        #1a1d27;
+  --border:    #21252f;
+  --border2:   #2a2f3d;
+  --text:      #dde1ec;
+  --text2:     #6b7280;
+  --text3:     #373d4d;
+  --purple:    #7c6dfa;
+  --purple-dim: rgba(124,109,250,0.12);
+  --teal:      #00c9a0;
+  --teal-dim:  rgba(0,201,160,0.10);
+  --amber:     #f5a623;
+  --amber-dim: rgba(245,166,35,0.10);
+  --red:       #f06060;
+  --red-dim:   rgba(240,96,96,0.10);
+  --blue:      #4a9eff;
+  --mono:      'JetBrains Mono', monospace;
+  --sans:      'Inter', sans-serif;
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+/* ── Topbar ── */
+.topbar {
+  height: 48px;
+  background: var(--s1);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 14px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+}
+
+.logo-mark {
+  width: 26px; height: 26px;
+  background: linear-gradient(135deg, var(--purple), var(--teal));
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+}
+
+.logo-name { color: var(--text); }
+.logo-name span { color: var(--purple); }
+
+.divider { width: 1px; height: 18px; background: var(--border); }
+
+.badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(124,109,250,0.35);
+  color: var(--purple);
+  letter-spacing: 0.04em;
+}
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.run-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text2);
+  padding: 3px 9px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+}
+
+.run-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--text3);
+  transition: background 0.3s;
+}
+.run-dot.idle    { background: var(--text3); }
+.run-dot.running { background: var(--teal); animation: pulse-dot 1s infinite; }
+.run-dot.done    { background: var(--teal); }
+.run-dot.error   { background: var(--red); }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.25; }
+}
+
+/* ── Workspace ── */
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 300px 1fr 280px;
+  min-height: 0;
+}
+
+/* ── Panel base ── */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel-header {
+  height: 36px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.panel-header-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.panel-body::-webkit-scrollbar { width: 3px; }
+.panel-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ── Left panel ── */
+.left { border-right: 1px solid var(--border); }
+
+.field-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text2);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+  margin-top: 14px;
+}
+
+.field-label:first-of-type { margin-top: 0; }
+
+input[type="password"],
+textarea {
+  width: 100%;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 8px 10px;
+  outline: none;
+  resize: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+textarea {
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.6;
+  min-height: 96px;
+}
+
+input[type="password"]:focus,
+textarea:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px var(--purple-dim);
+}
+
+.preset-row {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.preset-chip {
+  font-size: 11px;
+  font-family: var(--sans);
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--s2);
+  color: var(--text2);
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+}
+
+.preset-chip:hover {
+  border-color: var(--purple);
+  color: var(--text);
+}
+
+.btn-row {
+  display: flex;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.btn-secondary {
+  flex: 1;
+  padding: 9px 0;
+  background: var(--s2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  color: var(--text2);
+  font-family: var(--sans);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+}
+
+.btn-secondary:hover {
+  border-color: var(--purple);
+  color: var(--text);
+}
+
+.btn-primary {
+  flex: 2;
+  padding: 9px 0;
+  background: var(--purple);
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: opacity 0.15s, transform 0.1s;
+}
+
+.btn-primary:hover   { opacity: 0.88; transform: translateY(-1px); }
+.btn-primary:active  { transform: translateY(0); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* Plan preview box */
+.plan-box {
+  margin-top: 14px;
+  padding: 11px 12px;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  display: none;
+}
+
+.plan-box.visible { display: block; }
+
+.plan-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 5px;
+  font-size: 11px;
+}
+
+.plan-row:last-of-type { margin-bottom: 0; }
+.plan-row .key   { color: var(--text2); }
+.plan-row .val   { font-family: var(--mono); color: var(--teal); font-size: 10px; }
+.plan-row .warn  { color: var(--amber); }
+
+.plan-warning {
+  margin-top: 8px;
+  padding: 6px 8px;
+  background: var(--amber-dim);
+  border: 1px solid rgba(245,166,35,0.2);
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--amber);
+  line-height: 1.5;
+}
+
+/* ── Center: graph canvas ── */
+.graph-wrap {
+  position: relative;
+  background: var(--bg);
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: -1px -1px;
+  overflow: hidden;
+}
+
+.graph-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+  color: var(--text3);
+}
+
+.graph-empty-glyph {
+  font-family: var(--mono);
+  font-size: 40px;
+  opacity: 0.3;
+}
+
+.graph-empty-text {
+  font-size: 12px;
+  color: var(--text3);
+}
+
+/* edges SVG */
+.edges-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* ── Right panel ── */
+.right { border-left: 1px solid var(--border); }
+
+.log-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 0;
+  min-height: 0;
+}
+
+.log-list::-webkit-scrollbar { width: 3px; }
+.log-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.log-empty {
+  padding: 20px 14px;
+  font-size: 11px;
+  color: var(--text3);
+}
+
+/* node detail pane (bottom of right panel) */
+.detail-pane {
+  border-top: 1px solid var(--border);
+  padding: 12px 14px;
+  font-size: 11px;
+  display: none;
+  flex-shrink: 0;
+}
+
+.detail-pane.visible { display: block; }
+
+.detail-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+  line-height: 1.5;
+}
+
+.detail-key  { color: var(--text2); flex-shrink: 0; }
+.detail-val  { font-family: var(--mono); font-size: 10px; color: var(--text); }
+
+.detail-output {
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--text2);
+  max-height: 90px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* report pane */
+.report-pane {
+  border-top: 1px solid var(--border);
+  padding: 12px 14px;
+  display: none;
+  flex-shrink: 0;
+}
+
+.report-pane.visible { display: block; }
+
+.report-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.report-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--teal);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.status-chip {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.status-chip.completed { background: var(--teal-dim); color: var(--teal); }
+.status-chip.partial   { background: var(--amber-dim); color: var(--amber); }
+.status-chip.failed    { background: var(--red-dim);   color: var(--red); }
+
+.report-summary {
+  font-size: 11px;
+  color: var(--text2);
+  line-height: 1.6;
+}
+
+/* ── Node cards ── */
+.gnode {
+  position: absolute;
+  width: 180px;
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 13px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.12s;
+  user-select: none;
+}
+
+.gnode:hover { transform: translateY(-1px); }
+
+/* state variants */
+.gnode.pending       { border-color: var(--border); }
+.gnode.running       { border-color: var(--purple); box-shadow: 0 0 0 3px var(--purple-dim); animation: glow-purple 1.4s ease-in-out infinite; }
+.gnode.done          { border-color: var(--teal);   box-shadow: 0 0 0 2px var(--teal-dim); }
+.gnode.failed        { border-color: var(--red);    box-shadow: 0 0 0 2px var(--red-dim); }
+.gnode.waiting_human { border-color: var(--amber);  box-shadow: 0 0 0 3px var(--amber-dim); animation: glow-amber 1.2s ease-in-out infinite; }
+.gnode.skipped       { opacity: 0.4; }
+
+@keyframes glow-purple {
+  0%, 100% { box-shadow: 0 0 0 3px var(--purple-dim); }
+  50%       { box-shadow: 0 0 0 6px rgba(124,109,250,0.18); }
+}
+@keyframes glow-amber {
+  0%, 100% { box-shadow: 0 0 0 3px var(--amber-dim); }
+  50%       { box-shadow: 0 0 0 6px rgba(245,166,35,0.18); }
+}
+
+.gnode-type {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 5px;
+}
+.type-web_search   { color: var(--blue); }
+.type-qwen_reason  { color: var(--purple); }
+.type-qwen_compose { color: var(--teal); }
+.type-hitl         { color: var(--amber); }
+
+.gnode-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.gnode-footer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gnode-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--text3);
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+.pending       .gnode-dot { background: var(--text3); }
+.running       .gnode-dot { background: var(--purple); animation: pulse-dot 0.8s infinite; }
+.done          .gnode-dot { background: var(--teal); }
+.failed        .gnode-dot { background: var(--red); }
+.waiting_human .gnode-dot { background: var(--amber); }
+
+.gnode-state-text {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text3);
+  flex: 1;
+}
+.running       .gnode-state-text { color: var(--purple); }
+.done          .gnode-state-text { color: var(--teal); }
+.failed        .gnode-state-text { color: var(--red); }
+.waiting_human .gnode-state-text { color: var(--amber); }
+
+.gnode-conf {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text3);
+  display: none;
+}
+.done .gnode-conf { display: block; }
+
+/* confidence bar */
+.conf-track {
+  margin-top: 7px;
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+  display: none;
+}
+.done .conf-track { display: block; }
+.conf-fill {
+  height: 100%;
+  border-radius: 1px;
+  transition: width 0.5s ease;
+}
+
+/* ── HITL overlay ── */
+.hitl-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(8,9,13,0.82);
+  backdrop-filter: blur(3px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+.hitl-overlay.visible { display: flex; }
+
+.hitl-card {
+  background: var(--s2);
+  border: 1px solid var(--amber);
+  border-radius: 10px;
+  padding: 20px;
+  width: 360px;
+  max-width: 90%;
+}
+
+.hitl-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--amber);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 4px;
+}
+
+.hitl-step {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 12px;
+}
+
+.hitl-output {
+  background: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text2);
+  max-height: 140px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.hitl-conf-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  margin-bottom: 14px;
+}
+
+.hitl-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-approve {
+  flex: 1; padding: 8px;
+  background: var(--teal-dim);
+  border: 1px solid var(--teal);
+  border-radius: 6px;
+  color: var(--teal);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.btn-approve:hover { background: rgba(0,201,160,0.18); }
+
+.btn-reject {
+  flex: 1; padding: 8px;
+  background: var(--red-dim);
+  border: 1px solid var(--red);
+  border-radius: 6px;
+  color: var(--red);
+  font-family: var(--sans);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.btn-reject:hover { background: rgba(240,96,96,0.16); }
+
+/* ── Spinner ── */
+.spinner {
+  width: 12px; height: 12px;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 18px; right: 18px;
+  background: var(--s2);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  padding: 9px 13px;
+  font-size: 11px;
+  z-index: 999;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: all 0.2s;
+  pointer-events: none;
+  max-width: 260px;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast.err  { border-color: var(--red); color: var(--red); }
+
+/* ── Templates section ── */
+.templates-section {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.templates-toggle {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--s2);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  transition: background 0.12s;
+}
+.templates-toggle:hover { background: var(--s3); }
+
+.templates-toggle-icon {
+  font-size: 10px;
+  color: var(--text3);
+  transition: transform 0.2s;
+}
+.templates-toggle-icon.open { transform: rotate(180deg); }
+
+.templates-list {
+  display: none;
+  flex-direction: column;
+  background: var(--s1);
+}
+.templates-list.open { display: flex; }
+
+.template-card {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.12s;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.template-card:hover { background: var(--s2); }
+
+.template-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.template-body { flex: 1; min-width: 0; }
+
+.template-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.template-desc {
+  font-size: 10px;
+  color: var(--text2);
+  line-height: 1.4;
+}
+
+.template-tags {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+
+.template-tag {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border2);
+  color: var(--text3);
+}
+.template-tag.web  { border-color: rgba(74,158,255,0.3);  color: var(--blue); }
+.template-tag.ai   { border-color: rgba(124,109,250,0.3); color: var(--purple); }
+.template-tag.hitl { border-color: rgba(245,166,35,0.3);  color: var(--amber); }
+.template-tag.par  { border-color: rgba(0,201,160,0.3);   color: var(--teal); }
+
+/* ── Tool config section ── */
+.tools-section {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.tools-toggle {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--s2);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  transition: background 0.12s;
+}
+.tools-toggle:hover { background: var(--s3); }
+
+.tools-toggle-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tools-connected {
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(0,201,160,0.1);
+  border: 1px solid rgba(0,201,160,0.3);
+  color: var(--teal);
+  display: none;
+}
+.tools-connected.visible { display: block; }
+
+.tools-toggle-icon {
+  font-size: 10px;
+  color: var(--text3);
+  transition: transform 0.2s;
+}
+.tools-toggle-icon.open { transform: rotate(180deg); }
+
+.tools-body {
+  display: none;
+  padding: 12px;
+  background: var(--s1);
+  border-top: 1px solid var(--border);
+  flex-direction: column;
+  gap: 10px;
+}
+.tools-body.open { display: flex; }
+
+.tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tool-group-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tool-status-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--text3);
+}
+.tool-status-dot.live { background: var(--teal); }
+
+.tool-input {
+  width: 100%;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 6px 8px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.tool-input:focus { border-color: var(--purple); }
+.tool-input::placeholder { color: var(--text3); }
+
+.tools-note {
+  font-size: 10px;
+  color: var(--text3);
+  line-height: 1.5;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+/* ── History modal ── */
+.history-btn {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border2);
+  background: var(--s2);
+  color: var(--text2);
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.history-btn:hover { border-color: var(--purple); color: var(--text); }
+
+.history-count {
+  background: var(--purple);
+  color: white;
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  display: none;
+}
+.history-count.visible { display: block; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8,9,13,0.88);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.modal-backdrop.visible { display: flex; }
+
+.history-modal {
+  background: var(--s1);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  width: 860px;
+  max-width: 95vw;
+  height: 560px;
+  max-height: 90vh;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  overflow: hidden;
+}
+
+.history-sidebar {
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.history-sidebar-head {
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.history-sidebar-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.history-clear-btn {
+  font-size: 10px;
+  font-family: var(--mono);
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
+  background: none;
+  color: var(--text3);
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+}
+.history-clear-btn:hover { border-color: var(--red); color: var(--red); }
+
+.history-run-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+.history-run-list::-webkit-scrollbar { width: 3px; }
+.history-run-list::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.history-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.history-run-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: background 0.1s, border-color 0.1s;
+}
+.history-run-item:hover { background: var(--s2); }
+.history-run-item.active {
+  background: var(--s2);
+  border-left-color: var(--purple);
+}
+
+.run-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3px;
+}
+
+.run-item-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.run-item-status {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.run-item-status.completed { background: var(--teal-dim);  color: var(--teal); }
+.run-item-status.partial   { background: var(--amber-dim); color: var(--amber); }
+.run-item-status.failed    { background: var(--red-dim);   color: var(--red); }
+
+.run-item-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  display: flex;
+  gap: 8px;
+}
+
+/* History detail pane */
+.history-detail {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.history-detail-head {
+  padding: 14px 18px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.history-detail-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.modal-close-btn {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--border2);
+  background: none;
+  color: var(--text2);
+  cursor: pointer;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.12s, color 0.12s;
+}
+.modal-close-btn:hover { border-color: var(--red); color: var(--red); }
+
+.history-detail-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px;
+}
+.history-detail-body::-webkit-scrollbar { width: 3px; }
+.history-detail-body::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.history-placeholder {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text3);
+  font-size: 12px;
+}
+
+.history-report-section {
+  margin-bottom: 16px;
+}
+
+.history-section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 8px;
+}
+
+.history-summary-text {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text2);
+}
+
+.history-nodes-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.history-node-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.history-node-state {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.history-node-state.done     { background: var(--teal-dim);  color: var(--teal); }
+.history-node-state.failed   { background: var(--red-dim);   color: var(--red); }
+.history-node-state.skipped  { background: var(--s3);        color: var(--text3); }
+.history-node-state.waiting_human { background: var(--amber-dim); color: var(--amber); }
+
+.history-node-label { color: var(--text); font-weight: 500; flex: 1; }
+.history-node-conf  { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+.history-node-output {
+  margin-top: 5px;
+  padding: 6px 8px;
+  background: var(--s3);
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text2);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 80px;
+  overflow-y: auto;
+}
+
+/* ── Compare button ── */
+.btn-compare {
+  flex: 1.2;
+  padding: 9px 0;
+  background: none;
+  border: 1px solid var(--purple);
+  border-radius: 6px;
+  color: var(--purple);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-compare:hover   { background: var(--purple-dim); transform: translateY(-1px); }
+.btn-compare:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* ── Comparison modal ── */
+.compare-modal {
+  background: var(--s1);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  width: 980px;
+  max-width: 96vw;
+  height: 620px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.compare-modal-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.compare-modal-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compare-modal-subtitle {
+  font-size: 11px;
+  color: var(--text2);
+  font-weight: 400;
+}
+
+.compare-cols {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.compare-col {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.compare-col:first-child {
+  border-right: 1px solid var(--border);
+}
+
+.compare-col-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  background: var(--s2);
+}
+
+.compare-col-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.compare-col-label.single { color: var(--text2); }
+.compare-col-label.multi  { color: var(--purple); }
+
+.compare-col-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+}
+
+.compare-col-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+}
+.compare-col-body::-webkit-scrollbar { width: 3px; }
+.compare-col-body::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.compare-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text3);
+  padding: 20px 0;
+}
+
+.compare-spinner {
+  width: 12px; height: 12px;
+  border: 2px solid rgba(255,255,255,0.1);
+  border-top-color: var(--purple);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+.compare-output {
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--text2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.compare-node-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compare-node {
+  padding: 9px 11px;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.compare-node-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+}
+
+.compare-node-type {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text3);
+  text-transform: uppercase;
+}
+
+.compare-node-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  flex: 1;
+}
+
+.compare-node-conf {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--teal);
+}
+
+.compare-node-output {
+  font-size: 11px;
+  color: var(--text2);
+  line-height: 1.6;
+  max-height: 80px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Score card at bottom */
+.compare-footer {
+  border-top: 1px solid var(--border);
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  background: var(--s2);
+}
+
+.compare-score-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.compare-scores {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+}
+
+.compare-score-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.compare-score-bar-wrap {
+  width: 120px;
+  height: 5px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.compare-score-bar {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.8s ease;
+}
+
+.compare-score-bar.single { background: var(--text3); }
+.compare-score-bar.multi  { background: var(--purple); }
+
+.compare-score-val {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.compare-score-val.single { color: var(--text2); }
+.compare-score-val.multi  { color: var(--purple); }
+
+.compare-winner {
+  font-size: 12px;
+  color: var(--teal);
+  font-weight: 600;
+  margin-left: auto;
+  display: none;
+}
+.compare-winner.visible { display: block; }
+
+/* ── Settings modal ── */
+.settings-modal {
+  background: var(--s1);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  width: 520px;
+  max-width: 94vw;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-modal-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.settings-modal-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.settings-modal-body::-webkit-scrollbar { width: 3px; }
+.settings-modal-body::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.settings-field-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text2);
+}
+
+.settings-field-hint {
+  font-size: 10px;
+  color: var(--text3);
+  line-height: 1.5;
+}
+
+.settings-field-hint a {
+  color: var(--purple);
+  text-decoration: none;
+}
+.settings-field-hint a:hover { text-decoration: underline; }
+
+.settings-input {
+  width: 100%;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 8px 10px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.settings-input:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px var(--purple-dim);
+}
+.settings-input::placeholder { color: var(--text3); }
+
+.settings-tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.settings-tool-head {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+/* Settings indicator in topbar */
+.settings-indicator {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--red);
+  position: absolute;
+  top: 3px; right: 3px;
+}
+.settings-btn-wrap {
+  position: relative;
+}
+
+/* ── Light mode ── */
+:root.light {
+  --bg:         #f4f5f7;
+  --s1:         #ffffff;
+  --s2:         #f0f1f4;
+  --s3:         #e4e6ec;
+  --border:     #d1d5de;
+  --border2:    #b8bdc9;
+  --text:       #111318;
+  --text2:      #4b5263;
+  --text3:      #9099ab;
+  --purple-dim: rgba(124,109,250,0.10);
+  --teal-dim:   rgba(0,201,160,0.10);
+  --amber-dim:  rgba(245,166,35,0.10);
+  --red-dim:    rgba(240,96,96,0.10);
+}
+
+/* Smooth transition on theme switch */
+*, *::before, *::after {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* ── Theme toggle button ── */
+.theme-btn {
+  font-size: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--border2);
+  background: var(--s2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.12s, background 0.12s;
+  flex-shrink: 0;
+}
+.theme-btn:hover { border-color: var(--purple); background: var(--purple-dim); }
+
+/* ── DAG node reveal animation ── */
+@keyframes nodeReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.gnode {
+  animation: nodeReveal 0.3s ease both;
+}
+
+@keyframes edgeReveal {
+  from { stroke-dashoffset: 300; opacity: 0; }
+  to   { stroke-dashoffset: 0;   opacity: 1; }
+}
+
+.edge-animated {
+  stroke-dasharray: 300;
+  stroke-dashoffset: 300;
+  animation: edgeReveal 0.4s ease both;
+}
+
+/* ── Export buttons ── */
+.export-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.export-btn {
+  flex: 1;
+  padding: 6px 0;
+  border-radius: 5px;
+  border: 1px solid var(--border2);
+  background: var(--s2);
+  color: var(--text2);
+  font-family: var(--mono);
+  font-size: 10px;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.export-btn:hover {
+  border-color: var(--purple);
+  color: var(--text);
+  background: var(--purple-dim);
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark">⚡</div>
+    <div class="logo-name">Flow<span>Pilot</span></div>
+  </div>
+  <div class="divider"></div>
+  <div class="badge">TRACK 4 · AUTOPILOT AGENT</div>
+  <div class="topbar-right">
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle light/dark mode">🌙</button>
+    <button class="history-btn" onclick="openSettings()" title="Settings">
+      ⚙️ Settings
+    </button>
+    <button class="history-btn" onclick="openHistory()">
+      🕐 History
+      <span class="history-count" id="historyCount">0</span>
+    </button>
+    <div class="run-pill">
+      <div class="run-dot idle" id="runDot"></div>
+      <span id="runStatus">idle</span>
+    </div>
+  </div>
+</div>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+
+  <!-- LEFT: input -->
+  <div class="panel left">
+    <div class="panel-header">
+      <div class="panel-header-dot" style="background:var(--purple)"></div>
+      Workflow
+    </div>
+    <div class="panel-body">
+
+      <label class="field-label">Describe your workflow</label>
+      <textarea id="workflowInput" placeholder="Describe your workflow in plain English, or pick a template below…"></textarea>
+
+      <div class="preset-row">
+        <button class="preset-chip" onclick="setPreset('lead')">🎯 Lead qualify</button>
+        <button class="preset-chip" onclick="setPreset('pr')">🔀 PR review</button>
+        <button class="preset-chip" onclick="setPreset('incident')">🚨 Incident</button>
+        <button class="preset-chip" onclick="setPreset('content')">✍️ Content</button>
+        <button class="preset-chip" onclick="setPreset('research')">🔍 Research</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-secondary" id="parseBtn" onclick="parseWorkflow()">Preview</button>
+        <button class="btn-compare"   id="compareBtn" onclick="runComparison()">⚡ Compare</button>
+        <button class="btn-primary"   id="runBtn"   onclick="runWorkflow()">
+          <span id="runBtnIcon">▶</span>
+          <span id="runBtnText">Execute</span>
+        </button>
+      </div>
+
+      <div class="plan-box" id="planBox">
+        <div class="plan-row">
+          <span class="key">Nodes</span>
+          <span class="val" id="pNodes">—</span>
+        </div>
+        <div class="plan-row">
+          <span class="key">Est. cost</span>
+          <span class="val" id="pCost">—</span>
+        </div>
+        <div class="plan-row">
+          <span class="key">Models</span>
+          <span class="val">qwen-flash · qwen-plus</span>
+        </div>
+        <div class="plan-row">
+          <span class="key">Valid</span>
+          <span class="val" id="pValid">—</span>
+        </div>
+        <div id="pWarnings"></div>
+      </div>
+
+
+      <div class="templates-section">
+        <button class="templates-toggle" onclick="toggleTemplates()">
+          <span>⚡ Workflow Templates</span>
+          <span class="templates-toggle-icon" id="templatesIcon">▾</span>
+        </button>
+        <div class="templates-list" id="templatesList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER: graph -->
+  <div class="graph-wrap" id="graphWrap">
+    <svg class="edges-svg" id="edgesSvg"></svg>
+    <div class="graph-empty" id="graphEmpty">
+      <div class="graph-empty-glyph">◈</div>
+      <div class="graph-empty-text">Preview or execute a workflow to see the graph</div>
+    </div>
+    <div class="hitl-overlay" id="hitlOverlay">
+      <div class="hitl-card">
+        <div class="hitl-eyebrow">⚠ Human checkpoint</div>
+        <div class="hitl-step" id="hitlStep">—</div>
+        <div class="hitl-output" id="hitlOutput">—</div>
+        <div class="hitl-conf-label" id="hitlConf">—</div>
+        <div class="hitl-btns">
+          <button class="btn-approve" onclick="humanDecide(true)">✓ Approve</button>
+          <button class="btn-reject"  onclick="humanDecide(false)">✗ Skip</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: log + detail -->
+  <div class="panel right">
+    <div class="panel-header">
+      <div class="panel-header-dot" style="background:var(--teal)"></div>
+      Live Log
+    </div>
+    <div class="log-list" id="logList">
+      <div class="log-empty">Events appear here during execution.</div>
+    </div>
+    <div class="detail-pane" id="detailPane">
+      <div class="detail-title" id="detailTitle">—</div>
+      <div class="detail-row"><span class="detail-key">Type</span><span class="detail-val" id="detailType">—</span></div>
+      <div class="detail-row"><span class="detail-key">State</span><span class="detail-val" id="detailState">—</span></div>
+      <div class="detail-row"><span class="detail-key">Confidence</span><span class="detail-val" id="detailConf">—</span></div>
+      <div class="detail-row"><span class="detail-key">Duration</span><span class="detail-val" id="detailDur">—</span></div>
+      <div class="detail-output" id="detailOutput" style="display:none"></div>
+    </div>
+    <div class="report-pane" id="reportPane">
+      <div class="report-header">
+        <div class="report-title">Report</div>
+        <div class="status-chip" id="reportChip">—</div>
+      </div>
+      <div class="report-summary" id="reportSummary">—</div>
+      <div class="export-row">
+        <button class="export-btn" onclick="exportMarkdown()">⬇ Markdown</button>
+        <button class="export-btn" onclick="exportPDF()">⬇ PDF</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Templates ────────────────────────────────────────────────────────────────
+const TEMPLATES = [
+  {
+    id:    'lead',
+    icon:  '🎯',
+    name:  'Sales Lead Qualifier',
+    desc:  'Research a prospect, score ICP fit, draft outreach email, await approval',
+    tags:  [
+      { label: 'web search', cls: 'web' },
+      { label: 'AI reason',  cls: 'ai'  },
+      { label: 'HITL',       cls: 'hitl'},
+    ],
+    workflow: `When a new sales lead comes in, research their company background and recent news online, then score their fit 1-10 against our ICP (B2B SaaS, 50-500 employees, tech or fintech sector that likely needs workflow automation), then draft a short personalised cold email referencing something specific about their company, then wait for human approval before sending`,
+  },
+  {
+    id:    'pr',
+    icon:  '🔀',
+    name:  'PR Code Review',
+    desc:  'Summarise diff, check for security issues, suggest reviewer, post comment',
+    tags:  [
+      { label: 'AI reason', cls: 'ai'   },
+      { label: 'HITL',      cls: 'hitl' },
+    ],
+    workflow: `When a GitHub pull request is opened, summarise what changed in the code diff and why it matters, then check for potential security vulnerabilities anti-patterns or performance issues, then suggest the best reviewer based on which files were modified and who owns them, then wait for a human to approve the review summary before it is posted as a PR comment`,
+  },
+  {
+    id:    'incident',
+    icon:  '🚨',
+    name:  'Incident Response',
+    desc:  'Identify root cause, assess severity, draft response plan, notify on-call',
+    tags:  [
+      { label: 'AI reason', cls: 'ai'   },
+      { label: 'HITL',      cls: 'hitl' },
+    ],
+    workflow: `When a production alert fires, analyse the error pattern and identify the most likely root cause, then assess the severity and blast radius of the incident including which users or services are affected, then draft an incident response plan with immediate remediation steps and rollback options, then wait for the on-call engineer to approve the plan before any changes are made`,
+  },
+  {
+    id:    'competitor',
+    icon:  '🔍',
+    name:  'Competitor Analysis',
+    desc:  'Research product and funding in parallel, then synthesise into a report',
+    tags:  [
+      { label: 'web search', cls: 'web' },
+      { label: 'parallel',   cls: 'par' },
+      { label: 'AI reason',  cls: 'ai'  },
+    ],
+    workflow: `Given a competitor company, simultaneously research their product features and pricing strategy, and research their recent news funding rounds and market positioning. Once both research tasks are complete, synthesise all findings into a structured one-page competitive analysis with a summary of their strengths weaknesses and our key differentiators`,
+  },
+  {
+    id:    'content',
+    icon:  '✍️',
+    name:  'Content Brief',
+    desc:  'Research competitors, find content gaps, produce a structured brief',
+    tags:  [
+      { label: 'web search', cls: 'web' },
+      { label: 'AI reason',  cls: 'ai'  },
+    ],
+    workflow: `For a given blog topic, research the top competitor articles currently ranking for that topic and analyse their angle depth and structure, then identify content gaps and unique angles that competitors have missed, then produce a detailed content brief including a recommended title H2 structure key points to cover target word count and SEO considerations`,
+  },
+];
+
+function toggleTemplates() {
+  const list = document.getElementById('templatesList');
+  const icon = document.getElementById('templatesIcon');
+  const isOpen = list.classList.toggle('open');
+  icon.classList.toggle('open', isOpen);
+
+  // Populate on first open
+  if (isOpen && list.childElementCount === 0) {
+    TEMPLATES.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'template-card';
+      card.onclick = () => loadTemplate(t.id);
+
+      const iconEl = document.createElement('div');
+      iconEl.className = 'template-icon';
+      iconEl.textContent = t.icon;
+
+      const body = document.createElement('div');
+      body.className = 'template-body';
+
+      const name = document.createElement('div');
+      name.className = 'template-name';
+      name.textContent = t.name;
+
+      const desc = document.createElement('div');
+      desc.className = 'template-desc';
+      desc.textContent = t.desc;
+
+      const tags = document.createElement('div');
+      tags.className = 'template-tags';
+      t.tags.forEach(tag => {
+        const span = document.createElement('span');
+        span.className = `template-tag ${tag.cls}`;
+        span.textContent = tag.label;
+        tags.appendChild(span);
+      });
+
+      body.appendChild(name);
+      body.appendChild(desc);
+      body.appendChild(tags);
+      card.appendChild(iconEl);
+      card.appendChild(body);
+      list.appendChild(card);
+    });
+  }
+}
+
+function loadTemplate(id) {
+  const t = TEMPLATES.find(t => t.id === id);
+  if (!t) return;
+  document.getElementById('workflowInput').value = t.workflow;
+
+  // Close the templates panel after selection
+  document.getElementById('templatesList').classList.remove('open');
+  document.getElementById('templatesIcon').classList.remove('open');
+
+  toast(`Template loaded: ${t.name}`);
+}
+
+// ── Presets ───────────────────────────────────────────────────────────────────
+const PRESETS = {
+  lead:     `When a new sales lead comes in, research their company background and recent news, score their fit 1-10 for our B2B SaaS ICP (50-500 employees, tech sector), draft a personalised outreach email, then await human approval before sending`,
+  pr:       `When a GitHub pull request is opened, summarise the code diff and what changed, check for security vulnerabilities or anti-patterns, suggest the best reviewer based on files modified, then post a structured review comment`,
+  incident: `When a production alert fires, gather recent error logs and identify the root cause, assess severity and blast radius, draft an incident response plan with immediate remediation steps, then notify the on-call engineer`,
+  content:  `For a given blog topic, research the top competitor articles and their angles, identify content gaps we can own, create a detailed content brief with H2 structure, then draft an SEO-optimised introduction`,
+  research: `Research the competitive landscape for AI-powered customer support tools, identify top 5 players with pricing and positioning, analyse market gaps, then produce a structured competitive analysis report`,
+};
+
+function setPreset(key) {
+  document.getElementById('workflowInput').value = PRESETS[key];
+}
+
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  setTimeout(() => el.className = 'toast', 3000);
+}
+
+// ── Status pill ───────────────────────────────────────────────────────────────
+function setStatus(state, label) {
+  document.getElementById('runDot').className = `run-dot ${state}`;
+  document.getElementById('runStatus').textContent = label;
+}
+
+// ── Graph state ───────────────────────────────────────────────────────────────
+const NODE_W   = 180;
+const NODE_H   = 88;
+const GAP_Y    = 48;
+const TYPE_ICONS = {
+  web_search:   '🔍',
+  qwen_reason:  '🧠',
+  qwen_compose: '✍️',
+  hitl:         '👤',
+};
+const STATE_LABELS = {
+  pending:       'pending',
+  running:       'running…',
+  done:          'done',
+  failed:        'failed',
+  waiting_human: 'awaiting you',
+  skipped:       'skipped',
+};
+
+// ── Application state — single object replaces 5 loose globals ───────────────
+// Prevents partial resets and makes state dependencies explicit
+const FlowState = {
+  dag:           null,    // current parsed DAG
+  lastWorkflow:  '',      // last workflow text sent to ArchitectAgent
+  nodeData:      {},      // nodeId → { node, state, confidence, duration_ms, output }
+  nodeIndex:     {},      // nodeId → DAGNode — O(1) lookup, replaces linear .find()
+  hitlResolvers: {},      // nodeId → Promise resolve fn
+  hitlNodeId:    null,    // node currently awaiting human decision
+  positions:     {},      // nodeId → {x, y}
+  lastReport:    null,    // most recent ReportAgent output — for export
+};
+
+// ── Layout: top-to-bottom by depth ───────────────────────────────────────────
+function computeLayout(nodes) {
+  const depth = {};
+  nodes.forEach(n => depth[n.id] = 0);
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    nodes.forEach((n, idx) => {
+      (n.input_from || []).forEach(dep => {
+        if ((depth[dep] ?? 0) + 1 > depth[n.id]) {
+          depth[n.id] = (depth[dep] ?? 0) + 1;
+          changed = true;
+        }
+      });
+    });
+  }
+
+  // Group by level
+  const levels = {};
+  nodes.forEach(n => {
+    const d = depth[n.id];
+    (levels[d] = levels[d] || []).push(n.id);
+  });
+
+  const canvas = document.getElementById('graphWrap');
+  const cw = canvas.offsetWidth;
+  const ch = canvas.offsetHeight;
+  const maxDepth = Math.max(...Object.keys(levels).map(Number));
+  const totalH   = (maxDepth + 1) * NODE_H + maxDepth * GAP_Y;
+  const startY   = Math.max(48, (ch - totalH) / 2);
+
+  const pos = {};
+  Object.entries(levels).forEach(([d, ids]) => {
+    const totalW = ids.length * NODE_W + (ids.length - 1) * 24;
+    const startX = Math.max(20, (cw - totalW) / 2);
+    ids.forEach((id, i) => {
+      pos[id] = {
+        x: startX + i * (NODE_W + 24),
+        y: startY + Number(d) * (NODE_H + GAP_Y),
+      };
+    });
+  });
+
+  return pos;
+}
+
+// ── Draw edges ────────────────────────────────────────────────────────────────
+function drawEdges(nodes, pos) {
+  const svg = document.getElementById('edgesSvg');
+  svg.innerHTML = `<defs>
+    <marker id="ah" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+      <path d="M1,1 L6,3.5 L1,6" fill="none" stroke="#2a2f3d"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ah-active" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+      <path d="M1,1 L6,3.5 L1,6" fill="none" stroke="#7c6dfa"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ah-done" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+      <path d="M1,1 L6,3.5 L1,6" fill="none" stroke="#00c9a0"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>`;
+
+  nodes.forEach(n => {
+    (n.input_from || []).forEach(dep => {
+      const from = pos[dep];
+      const to   = pos[n.id];
+      if (!from || !to) return;
+
+      const x1 = from.x + NODE_W / 2;
+      const y1 = from.y + NODE_H;
+      const x2 = to.x   + NODE_W / 2;
+      const y2 = to.y;
+      const my = (y1 + y2) / 2;
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`);
+      path.setAttribute('stroke', '#2a2f3d');
+      path.setAttribute('stroke-width', '1.5');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('marker-end', 'url(#ah)');
+      path.setAttribute('id', `edge-${dep}-${n.id}`);
+      path.classList.add('edge-animated');
+      path.style.animationDelay = `${(nodes.indexOf(n) * 80) + 120}ms`;
+      svg.appendChild(path);
+    });
+  });
+}
+
+// ── Render graph ──────────────────────────────────────────────────────────────
+function renderGraph(dag) {
+  FlowState.dag = dag;
+  const nodes = dag.nodes || [];
+
+  // Build O(1) index — populated once here, used on every state update
+  FlowState.nodeIndex = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+  // Remove old node cards
+  document.querySelectorAll('.gnode').forEach(el => el.remove());
+  document.getElementById('graphEmpty').style.display = 'none';
+
+  FlowState.positions = computeLayout(nodes);
+  drawEdges(nodes, FlowState.positions);
+
+  const wrap = document.getElementById('graphWrap');
+  nodes.forEach(n => {
+    FlowState.nodeData[n.id] = { node: n, state: 'pending', confidence: null, duration_ms: null, output: null };
+    const pos = FlowState.positions[n.id];
+    const el  = document.createElement('div');
+    el.className = 'gnode pending';
+    el.id = `gnode-${n.id}`;
+    el.style.left = pos.x + 'px';
+    el.style.top  = pos.y + 'px';
+    el.onclick = () => showDetail(n.id);
+
+    const icon  = TYPE_ICONS[n.type] || '◈';
+    const color = getConfColor(1.0);
+
+    // Safe DOM construction — n.type and n.label come from Qwen, never use innerHTML
+    const typeDiv = document.createElement('div');
+    typeDiv.className = `gnode-type type-${n.type}`;
+    typeDiv.textContent = `${icon} ${n.type.replace('_', ' ')}`;
+
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'gnode-label';
+    labelDiv.textContent = n.label;
+
+    const footer = document.createElement('div');
+    footer.className = 'gnode-footer';
+    footer.innerHTML = '<div class="gnode-dot"></div><span class="gnode-state-text">pending</span><span class="gnode-conf"></span>';
+
+    const confTrack = document.createElement('div');
+    confTrack.className = 'conf-track';
+    const confFill = document.createElement('div');
+    confFill.className = 'conf-fill';
+    confFill.style.cssText = `width:0%;background:${color}`;
+    confTrack.appendChild(confFill);
+
+    el.appendChild(typeDiv);
+    el.appendChild(labelDiv);
+    el.appendChild(footer);
+    el.appendChild(confTrack);
+
+    // Staggered reveal — each node delays by its index × 80ms
+    el.style.animationDelay = `${idx * 80}ms`;
+    wrap.appendChild(el);
+  });
+}
+
+// ── Update a node's visual state ──────────────────────────────────────────────
+function updateNodeState(nodeId, state, extra = {}) {
+  if (!FlowState.nodeData[nodeId]) return;
+  Object.assign(FlowState.nodeData[nodeId], { state, ...extra });
+
+  const el = document.getElementById(`gnode-${nodeId}`);
+  if (!el) return;
+
+  // Swap state class
+  el.className = `gnode ${state}`;
+
+  // State text
+  el.querySelector('.gnode-state-text').textContent = STATE_LABELS[state] || state;
+
+  // Confidence + bar (only when done)
+  if (state === 'done' && extra.confidence != null) {
+    const pct   = Math.round(extra.confidence * 100);
+    const color = getConfColor(extra.confidence);
+    el.querySelector('.gnode-conf').textContent = pct + '%';
+    el.querySelector('.conf-fill').style.width      = pct + '%';
+    el.querySelector('.conf-fill').style.background = color;
+  }
+
+  // Edge coloring — O(1) index lookup, no linear scan
+  if (FlowState.dag) {
+    const node = FlowState.nodeIndex[nodeId];
+    if (node) {
+      (node.input_from || []).forEach(dep => {
+        const edge = document.getElementById(`edge-${dep}-${nodeId}`);
+        if (!edge) return;
+        if (state === 'running') {
+          edge.setAttribute('stroke', '#7c6dfa');
+          edge.setAttribute('marker-end', 'url(#ah-active)');
+        } else if (state === 'done') {
+          edge.setAttribute('stroke', '#00c9a0');
+          edge.setAttribute('marker-end', 'url(#ah-done)');
+        }
+      });
+    }
+  }
+}
+
+function getConfColor(conf) {
+  if (conf >= 0.8) return '#00c9a0';
+  if (conf >= 0.6) return '#f5a623';
+  return '#f06060';
+}
+
+// ── Node detail pane ──────────────────────────────────────────────────────────
+function showDetail(nodeId) {
+  const data = FlowState.nodeData[nodeId];
+  if (!data) return;
+
+  document.getElementById('detailPane').classList.add('visible');
+  document.getElementById('detailTitle').textContent = data.node.label;
+  document.getElementById('detailType').textContent  = data.node.type;
+  document.getElementById('detailState').textContent = data.state;
+  document.getElementById('detailConf').textContent  =
+    data.confidence != null ? Math.round(data.confidence * 100) + '%' : '—';
+  document.getElementById('detailDur').textContent   =
+    data.duration_ms != null ? data.duration_ms + 'ms' : '—';
+
+  const outEl = document.getElementById('detailOutput');
+  if (data.output) {
+    outEl.textContent = data.output;
+    outEl.style.display = 'block';
+  } else {
+    outEl.style.display = 'none';
+  }
+}
+
+// ── HITL overlay ──────────────────────────────────────────────────────────────
+function showHITL(nodeId, label, output, confidence) {
+  FlowState.hitlNodeId = nodeId;
+  document.getElementById('hitlStep').textContent  = label;
+  document.getElementById('hitlOutput').textContent = output || '(no output preview)';
+  document.getElementById('hitlConf').textContent  =
+    `Confidence ${Math.round(confidence * 100)}% — below threshold, review required`;
+  document.getElementById('hitlOverlay').classList.add('visible');
+}
+
+function humanDecide(approved) {
+  document.getElementById('hitlOverlay').classList.remove('visible');
+  if (FlowState.hitlNodeId && FlowState.hitlResolvers[FlowState.hitlNodeId]) {
+    FlowState.hitlResolvers[FlowState.hitlNodeId](approved);
+    delete FlowState.hitlResolvers[FlowState.hitlNodeId];
+  }
+  FlowState.hitlNodeId = null;
+}
+
+// ── Baseline comparison ──────────────────────────────────────────────────────
+function closeComparison() {
+  document.getElementById('compareModal').classList.remove('visible');
+}
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'compareModal') closeComparison();
+});
+
+async function runComparison() {
+  const apiKey   = document.getElementById('apiKey').value.trim();
+  const workflow = document.getElementById('workflowInput').value.trim();
+  if (!apiKey)   { toast('Enter your API key first', true); return; }
+  if (!workflow) { toast('Describe a workflow first', true); return; }
+
+  // Open modal and reset state
+  document.getElementById('compareModal').classList.add('visible');
+  _resetCompareUI();
+
+  const compareBtn = document.getElementById('compareBtn');
+  compareBtn.disabled = true;
+
+  try {
+    // ── Step 1: Single agent (baseline) ──────────────────────────────────────
+    const singleStart = Date.now();
+
+    const singleSystem = `You are a helpful AI assistant. Complete the following business workflow task as best you can in a single response. Be thorough and structured.`;
+    const singleRaw    = await callQwen(apiKey, singleSystem, workflow, 'qwen-plus', 0.4);
+    const singleMs     = Date.now() - singleStart;
+    const singleScore  = _scoreOutput(singleRaw);
+
+    _renderSingleResult(singleRaw, singleMs, singleScore);
+
+    // ── Step 2: Multi-agent pipeline ─────────────────────────────────────────
+    document.getElementById('multiMeta').textContent  = 'running…';
+    document.getElementById('multiStatus').innerHTML  =
+      '<div class="compare-status"><div class="compare-spinner"></div>ArchitectAgent parsing workflow…</div>';
+
+    const multiStart  = Date.now();
+    const multiResult = await _runMultiAgentForComparison(apiKey, workflow);
+    const multiMs     = Date.now() - multiStart;
+    const multiScore  = _scoreMultiResult(multiResult);
+
+    _renderMultiResult(multiResult, multiMs, multiScore);
+
+    // ── Step 3: Score comparison ──────────────────────────────────────────────
+    _renderScores(singleScore, multiScore);
+
+  } catch(e) {
+    console.error('Comparison error:', e);
+    toast('Comparison failed — check the browser console for details', true);
+    console.error(e);
+  } finally {
+    compareBtn.disabled = false;
+  }
+}
+
+function _resetCompareUI() {
+  const _singleBody = document.getElementById('singleBody');
+  _singleBody.innerHTML = '';
+  const _singleStatus = document.createElement('div');
+  _singleStatus.className = 'compare-status';
+  _singleStatus.innerHTML = '<div class="compare-spinner"></div>';
+  _singleStatus.appendChild(Object.assign(document.createElement('span'), { textContent: 'Running single agent…' }));
+  _singleBody.appendChild(_singleStatus);
+
+  document.getElementById('singleMeta').textContent = '—';
+
+  const _multiBody = document.getElementById('multiBody');
+  _multiBody.innerHTML = '';
+  const _multiStatus = document.createElement('div');
+  _multiStatus.className = 'compare-status';
+  _multiStatus.id = 'multiStatus';
+  _multiStatus.appendChild(Object.assign(document.createElement('span'), {
+    textContent: 'Starts after single agent completes…',
+    style: { color: 'var(--text3)' },
+  }));
+  _multiBody.appendChild(_multiStatus);
+  document.getElementById('multiMeta').textContent  = 'waiting…';
+  document.getElementById('singleScoreBar').style.width = '0%';
+  document.getElementById('multiScoreBar').style.width  = '0%';
+  document.getElementById('singleScoreVal').textContent = '—';
+  document.getElementById('multiScoreVal').textContent  = '—';
+  document.getElementById('compareWinner').classList.remove('visible');
+}
+
+function _renderSingleResult(output, ms, score) {
+  const body = document.getElementById('singleBody');
+  body.innerHTML = '';
+
+  const out = document.createElement('div');
+  out.className   = 'compare-output';
+  out.textContent = output;
+  body.appendChild(out);
+
+  document.getElementById('singleMeta').textContent =
+    `${(ms/1000).toFixed(1)}s · 1 call`;
+}
+
+async function _runMultiAgentForComparison(apiKey, workflow) {
+  // Reuse architectAgent + plannerAgent + execution loop
+  const dag = await architectAgent(apiKey, workflow);
+
+  // Guard against Qwen returning a non-array nodes field
+  const _nodeCount = Array.isArray(dag.nodes) ? dag.nodes.length : 0;
+  document.getElementById('multiStatus').innerHTML =
+    `<div class="compare-status"><div class="compare-spinner"></div>DAG built — ${_nodeCount} nodes executing…</div>`;
+
+  const nodes   = dag.nodes || [];
+  const nodeMap = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const shared  = {};
+  const done    = new Set();
+  const results = {};
+
+  while (done.size < nodes.length) {
+    const ready = nodes.filter(n =>
+      !done.has(n.id) &&
+      !results[n.id]?.running &&
+      (n.input_from || []).every(dep => done.has(dep))
+    );
+    if (ready.length === 0) { await new Promise(r => setTimeout(r, 80)); continue; }
+
+    await Promise.all(ready.map(async node => {
+      results[node.id] = { running: true };
+      const t0 = Date.now();
+      try {
+        const r = await runNode(node, shared, apiKey);
+        shared[node.output_key] = r.output;
+        results[node.id] = {
+          label:       node.label,
+          type:        node.type,
+          state:       r.confidence === 0 ? 'hitl' : 'done',
+          output:      r.output,
+          confidence:  r.confidence,
+          duration_ms: Date.now() - t0,
+        };
+      } catch(e) {
+        results[node.id] = { label: node.label, type: node.type, state: 'failed', output: e.message, confidence: 0 };
+      }
+      done.add(node.id);
+    }));
+  }
+
+  return { dag, nodes, results, shared };
+}
+
+function _renderMultiResult(multiResult, ms, score) {
+  const { nodes, results } = multiResult;
+  const body = document.getElementById('multiBody');
+  body.innerHTML = '';
+
+  const nodeList = document.createElement('div');
+  nodeList.className = 'compare-node-list';
+
+  nodes.forEach(n => {
+    const r = results[n.id] || {};
+    const card = document.createElement('div');
+    card.className = 'compare-node';
+
+    const header = document.createElement('div');
+    header.className = 'compare-node-header';
+
+    const typeEl = document.createElement('span');
+    typeEl.className   = 'compare-node-type';
+    typeEl.textContent = n.type.replace('_', ' ');
+
+    const labelEl = document.createElement('span');
+    labelEl.className   = 'compare-node-label';
+    labelEl.textContent = n.label;
+
+    const confEl = document.createElement('span');
+    confEl.className   = 'compare-node-conf';
+    confEl.textContent = r.confidence != null ? Math.round(r.confidence * 100) + '%' : '';
+
+    header.appendChild(typeEl);
+    header.appendChild(labelEl);
+    header.appendChild(confEl);
+
+    const outputEl = document.createElement('div');
+    outputEl.className   = 'compare-node-output';
+    outputEl.textContent = String(r.output || '').slice(0, 300);
+
+    card.appendChild(header);
+    card.appendChild(outputEl);
+    nodeList.appendChild(card);
+  });
+
+  body.appendChild(nodeList);
+
+  const callCount = nodes.filter(n => n.type !== 'hitl').length;
+  document.getElementById('multiMeta').textContent =
+    `${(ms/1000).toFixed(1)}s · ${callCount} agent calls`;
+}
+
+// ── Quality scoring ────────────────────────────────────────────────────────
+function _scoreOutput(text) {
+  // Heuristic scoring for single-agent output
+  let score = 0;
+  const words = text.trim().split(/\s+/).length;
+  score += Math.min(30, words / 10);                          // length (max 30)
+  score += (text.split('\n').length - 1) > 3 ? 15 : 5;     // structure
+  score += (text.match(/\d/g) || []).length > 2 ? 10 : 0;   // specificity
+  score += text.length > 500 ? 15 : 5;                       // depth
+  score += (text.match(/[•\-\*]/g) || []).length > 2 ? 10 : 0; // formatting
+  return Math.min(100, Math.round(score));
+}
+
+function _scoreMultiResult({ nodes, results }) {
+  // Multi-agent score based on node completion + avg confidence
+  const done        = Object.values(results).filter(r => r.state === 'done');
+  const total       = nodes.length;
+  const completionR = done.length / total;
+  const avgConf     = done.reduce((s, r) => s + (r.confidence || 0), 0) / (done.length || 1);
+  const outputDepth = done.reduce((s, r) => s + String(r.output || '').length, 0);
+  const nodeBonus   = Math.min(20, total * 4);
+
+  let score = 0;
+  score += completionR * 40;            // completion rate (max 40)
+  score += avgConf * 30;                // avg confidence (max 30)
+  score += Math.min(10, outputDepth / 200); // output depth (max 10)
+  score += nodeBonus;                   // node count bonus (max 20)
+
+  return Math.min(100, Math.round(score));
+}
+
+function _renderScores(singleScore, multiScore) {
+  document.getElementById('singleScoreBar').style.width = singleScore + '%';
+  document.getElementById('multiScoreBar').style.width  = multiScore  + '%';
+  document.getElementById('singleScoreVal').textContent = singleScore + ' / 100';
+  document.getElementById('multiScoreVal').textContent  = multiScore  + ' / 100';
+
+  const winner   = document.getElementById('compareWinner');
+  const diff     = multiScore - singleScore;
+  const pct      = singleScore > 0 ? Math.round((diff / singleScore) * 100) : 0;
+
+  if (diff > 0) {
+    winner.textContent = `⚡ Multi-agent scored ${diff} pts higher (+${pct}% improvement)`;
+  } else if (diff < 0) {
+    winner.textContent = `Single agent scored ${Math.abs(diff)} pts higher this time`;
+  } else {
+    winner.textContent = `Tied — try a more complex workflow`;
+  }
+  winner.classList.add('visible');
+}
+
+// ── Execution history ────────────────────────────────────────────────────────
+const HISTORY_KEY = 'flowpilot_history';
+const HISTORY_MAX = 20;
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function saveHistory(runs) {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(runs)); }
+  catch (e) { console.warn('History save failed:', e); }
+}
+
+function saveRun(dag, nodeData, report) {
+  const run = {
+    id:         report.run_id || Date.now().toString(36).toUpperCase(),
+    timestamp:  Date.now(),
+    title:      dag.title || 'Untitled Workflow',
+    status:     report.status || 'completed',
+    nodeCount:  Object.keys(nodeData).length,
+    summary:    report.summary || '',
+    nodes: Object.entries(nodeData).map(([id, d]) => ({
+      id,
+      label:       d.node?.label || id,
+      type:        d.node?.type  || '',
+      state:       d.state,
+      confidence:  d.confidence,
+      duration_ms: d.duration_ms,
+      output:      String(d.output || '').slice(0, 500),
+    })),
+  };
+
+  const runs = loadHistory();
+  runs.unshift(run);
+  saveHistory(runs.slice(0, HISTORY_MAX));
+  refreshHistoryCount();
+}
+
+function refreshHistoryCount() {
+  const runs  = loadHistory();
+  const badge = document.getElementById('historyCount');
+  if (runs.length > 0) {
+    badge.textContent = runs.length;
+    badge.classList.add('visible');
+  } else {
+    badge.classList.remove('visible');
+  }
+}
+
+function openHistory() {
+  document.getElementById('historyModal').classList.add('visible');
+  renderHistoryList();
+}
+
+function closeHistory() {
+  document.getElementById('historyModal').classList.remove('visible');
+}
+
+// Close on backdrop click
+document.addEventListener('click', e => {
+  if (e.target.id === 'historyModal') closeHistory();
+});
+
+function clearHistory() {
+  if (!confirm('Clear all run history?')) return;
+  saveHistory([]);
+  refreshHistoryCount();
+  renderHistoryList();
+  document.getElementById('historyDetailTitle').textContent = 'Select a run';
+  const _detailBody = document.getElementById('historyDetailBody');
+  _detailBody.innerHTML = '';
+  const _placeholder = document.createElement('div');
+  _placeholder.className = 'history-placeholder';
+  _placeholder.textContent = '← Select a run to view details';
+  _detailBody.appendChild(_placeholder);
+}
+
+function renderHistoryList() {
+  const list = document.getElementById('historyRunList');
+  const runs = loadHistory();
+
+  list.innerHTML = '';
+
+  if (runs.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'history-empty';
+    empty.textContent = 'No runs yet. Execute a workflow to see history.';
+    list.appendChild(empty);
+    return;
+  }
+
+  runs.forEach((run, idx) => {
+    const item = document.createElement('div');
+    item.className = 'history-run-item';
+    item.onclick   = () => renderHistoryDetail(run, item);
+
+    const top = document.createElement('div');
+    top.className = 'run-item-top';
+
+    const title = document.createElement('div');
+    title.className = 'run-item-title';
+    title.textContent = run.title;
+
+    const statusEl = document.createElement('span');
+    statusEl.className = `run-item-status ${run.status}`;
+    statusEl.textContent = run.status;
+
+    top.appendChild(title);
+    top.appendChild(statusEl);
+
+    const meta = document.createElement('div');
+    meta.className = 'run-item-meta';
+
+    const timeSpan = document.createElement('span');
+    timeSpan.textContent = formatTime(run.timestamp);
+
+    const nodeSpan = document.createElement('span');
+    nodeSpan.textContent = `${run.nodeCount} nodes`;
+
+    meta.appendChild(timeSpan);
+    meta.appendChild(nodeSpan);
+
+    item.appendChild(top);
+    item.appendChild(meta);
+    list.appendChild(item);
+  });
+}
+
+function renderHistoryDetail(run, itemEl) {
+  // Mark active item
+  document.querySelectorAll('.history-run-item').forEach(el => el.classList.remove('active'));
+  itemEl.classList.add('active');
+
+  // Update title
+  const titleEl = document.getElementById('historyDetailTitle');
+  titleEl.textContent = run.title;
+
+  const body = document.getElementById('historyDetailBody');
+  body.innerHTML = '';
+
+  // Summary section
+  if (run.summary) {
+    const summarySection = document.createElement('div');
+    summarySection.className = 'history-report-section';
+
+    const label = document.createElement('div');
+    label.className = 'history-section-label';
+    label.textContent = 'Report Summary';
+
+    const text = document.createElement('div');
+    text.className = 'history-summary-text';
+    text.textContent = run.summary;
+
+    summarySection.appendChild(label);
+    summarySection.appendChild(text);
+    body.appendChild(summarySection);
+  }
+
+  // Nodes section
+  const nodesSection = document.createElement('div');
+  nodesSection.className = 'history-report-section';
+
+  const nodesLabel = document.createElement('div');
+  nodesLabel.className = 'history-section-label';
+  nodesLabel.textContent = `Node Results — ${run.nodes.length} steps`;
+
+  const nodesGrid = document.createElement('div');
+  nodesGrid.className = 'history-nodes-grid';
+
+  run.nodes.forEach(n => {
+    const row = document.createElement('div');
+    row.className = 'history-node-row';
+
+    const stateEl = document.createElement('div');
+    stateEl.className = `history-node-state ${n.state}`;
+    stateEl.textContent = n.state;
+
+    const info = document.createElement('div');
+    info.style.flex = '1';
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'history-node-label';
+    labelEl.textContent = n.label;
+
+    const conf = document.createElement('div');
+    conf.className = 'history-node-conf';
+    conf.textContent = [
+      n.confidence != null ? Math.round(n.confidence * 100) + '%' : '',
+      n.duration_ms ? n.duration_ms + 'ms' : '',
+    ].filter(Boolean).join(' · ');
+
+    info.appendChild(labelEl);
+    info.appendChild(conf);
+
+    if (n.output) {
+      const out = document.createElement('div');
+      out.className = 'history-node-output';
+      out.textContent = n.output;
+      info.appendChild(out);
+    }
+
+    row.appendChild(stateEl);
+    row.appendChild(info);
+    nodesGrid.appendChild(row);
+  });
+
+  nodesSection.appendChild(nodesLabel);
+  nodesSection.appendChild(nodesGrid);
+  body.appendChild(nodesSection);
+}
+
+function formatTime(ts) {
+  const d   = new Date(ts);
+  const now = new Date();
+  const diffMs  = now - d;
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHr  = Math.floor(diffMs / 3600000);
+  const diffDay = Math.floor(diffMs / 86400000);
+
+  if (diffMin < 1)   return 'just now';
+  if (diffMin < 60)  return `${diffMin}m ago`;
+  if (diffHr  < 24)  return `${diffHr}h ago`;
+  if (diffDay < 7)   return `${diffDay}d ago`;
+  return d.toLocaleDateString();
+}
+
+// Initialise badge on load
+refreshHistoryCount();
+
+// ── Export ───────────────────────────────────────────────────────────────────
+function _buildMarkdown() {
+  const dag    = FlowState.dag;
+  const data   = FlowState.nodeData;
+  const report = FlowState.lastReport;
+
+  if (!report) return null;
+
+  const ts    = new Date().toISOString().replace('T', ' ').slice(0, 19);
+  const title = dag?.title || 'FlowPilot Workflow';
+  const lines = [];
+
+  lines.push(`# ${title}`);
+  lines.push(`*Generated by FlowPilot · ${ts}*`);
+  lines.push('');
+
+  // Summary
+  lines.push('## Summary');
+  lines.push(`**Status:** ${report.status || '—'}`);
+  lines.push('');
+  lines.push(report.summary || '');
+  lines.push('');
+
+  // Node results
+  lines.push('## Node Results');
+  Object.entries(data).forEach(([id, d]) => {
+    const label = d.node?.label || id;
+    const conf  = d.confidence != null ? ` · ${Math.round(d.confidence * 100)}% confidence` : '';
+    const dur   = d.duration_ms ? ` · ${d.duration_ms}ms` : '';
+    lines.push(`### ${label}`);
+    lines.push('**Type:** `' + (d.node?.type || '—') + '` | **State:** ' + d.state + conf + dur);
+    if (d.output) {
+      lines.push('');
+      lines.push('```');
+      lines.push(String(d.output).slice(0, 800));
+      lines.push('```');
+    }
+    lines.push('');
+  });
+
+  // Next steps
+  if (report.next_steps?.length) {
+    lines.push('## Next Steps');
+    report.next_steps.forEach(s => lines.push(`- ${s}`));
+    lines.push('');
+  }
+
+  lines.push('---');
+  lines.push('*Exported from [FlowPilot](https://github.com/yourusername/flowpilot)*');
+
+  return lines.join('\n');
+}
+
+function exportMarkdown() {
+  const md = _buildMarkdown();
+  if (!md) { toast('Run a workflow first', true); return; }
+
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const name = (FlowState.dag?.title || 'flowpilot-report')
+    .toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') + '.md';
+
+  a.href     = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Markdown exported');
+}
+
+function exportPDF() {
+  const md = _buildMarkdown();
+  if (!md) { toast('Run a workflow first', true); return; }
+
+  // Build a clean HTML document for printing
+  const dag    = FlowState.dag;
+  const data   = FlowState.nodeData;
+  const report = FlowState.lastReport;
+  const title  = dag?.title || 'FlowPilot Report';
+  const ts     = new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+  const nodeRows = Object.entries(data).map(([id, d]) => {
+    const label = d.node?.label || id;
+    const conf  = d.confidence != null ? Math.round(d.confidence * 100) + '%' : '—';
+    const dur   = d.duration_ms ? d.duration_ms + 'ms' : '—';
+    const out   = String(d.output || '').slice(0, 600);
+    const stateColor = {
+      done: '#00897b', failed: '#e53935', skipped: '#757575', waiting_human: '#f57c00'
+    }[d.state] || '#333';
+
+    return `
+      <tr>
+        <td style="font-weight:600">${label}</td>
+        <td><code>${d.node?.type || '—'}</code></td>
+        <td style="color:${stateColor};font-weight:600">${d.state}</td>
+        <td>${conf}</td>
+        <td>${dur}</td>
+      </tr>
+      ${out ? `<tr><td colspan="5" style="padding:4px 8px;background:#f5f5f5;font-size:11px;font-family:monospace;white-space:pre-wrap;border-radius:4px">${out}</td></tr>` : ''}`;
+  }).join('');
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>${title}</title>
+<style>
+  body { font-family: -apple-system, sans-serif; color: #111; max-width: 800px; margin: 40px auto; padding: 0 24px; font-size: 13px; line-height: 1.6; }
+  h1   { font-size: 22px; margin-bottom: 4px; }
+  h2   { font-size: 15px; margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #e0e0e0; }
+  .meta { color: #666; font-size: 12px; margin-bottom: 24px; }
+  .status { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #e8f5e9; color: #2e7d32; }
+  .summary { background: #f9f9f9; border-left: 3px solid #7c6dfa; padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+  table  { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th     { background: #f5f5f5; padding: 6px 8px; text-align: left; font-size: 11px; color: #555; }
+  td     { padding: 6px 8px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  code   { background: #f0f0f0; padding: 1px 5px; border-radius: 3px; font-size: 11px; }
+  footer { margin-top: 40px; color: #aaa; font-size: 11px; text-align: center; }
+  @media print { body { margin: 0; } }
+</style>
+</head>
+<body>
+  <h1>${title}</h1>
+  <div class="meta">Generated by FlowPilot · ${ts}</div>
+
+  <h2>Summary</h2>
+  <span class="status">${report.status || 'completed'}</span>
+  <div class="summary">${report.summary || '—'}</div>
+
+  <h2>Node Results</h2>
+  <table>
+    <tr>
+      <th>Step</th><th>Type</th><th>State</th><th>Confidence</th><th>Duration</th>
+    </tr>
+    ${nodeRows}
+  </table>
+
+  <footer>FlowPilot · Powered by Qwen Cloud</footer>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+  // Trigger print dialog after a short delay so content renders
+  setTimeout(() => { win.print(); }, 400);
+  toast('PDF print dialog opened');
+}
+
+// ── Theme toggle ─────────────────────────────────────────────────────────────
+const THEME_KEY = 'flowpilot_theme';
+
+function toggleTheme() {
+  const isLight = document.documentElement.classList.toggle('light');
+  document.getElementById('themeBtn').textContent = isLight ? '☀️' : '🌙';
+  try { localStorage.setItem(THEME_KEY, isLight ? 'light' : 'dark'); } catch(e) {}
+}
+
+function loadTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light') {
+      document.documentElement.classList.add('light');
+      const btn = document.getElementById('themeBtn');
+      if (btn) btn.textContent = '☀️';
+    }
+  } catch(e) {}
+}
+
+loadTheme();
+
+// ── Settings modal ───────────────────────────────────────────────────────────
+const SETTINGS_KEY = 'flowpilot_settings';
+
+function openSettings() {
+  document.getElementById('settingsModal').classList.add('visible');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('visible');
+}
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'settingsModal') closeSettings();
+});
+
+function saveSettingsToStorage() {
+  const settings = {
+    apiKey: document.getElementById('apiKey').value,
+  };
+  try { sessionStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+  catch(e) { console.warn('Settings save failed:', e); }
+}
+
+function loadSettingsFromStorage() {
+  try {
+    const raw = sessionStorage.getItem(SETTINGS_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    const el = document.getElementById('apiKey');
+    if (el && s.apiKey) el.value = s.apiKey;
+  } catch(e) { console.warn('Settings load failed:', e); }
+}
+
+// Load settings on page start
+loadSettingsFromStorage();
+
+// ── Tool config ──────────────────────────────────────────────────────────────
+// Tool credentials are now server-side env vars — no browser inputs needed
+
+// ── Browser-side tool executors ───────────────────────────────────────────────
+// ── Tool execution — routed through backend to keep secrets off the browser ──
+// The backend reads credentials from env vars (MAILGUN_KEY, SLACK_WEBHOOK, etc.)
+// If no backend is reachable, falls back to mock output automatically.
+const BACKEND_URL = window.location.hostname === ''
+  ? null   // opened as file:// — no backend available, always mock
+  : '';    // same origin — backend is running alongside
+
+async function executeTool(toolName, payload) {
+  // Attempt backend route first — secrets never leave the server
+  if (BACKEND_URL !== null) {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    try {
+      const resp = await fetch(`${BACKEND_URL}/api/tool`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ tool: toolName, payload }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        return data.output;
+      }
+      // Non-200 from backend → fall through to mock
+      console.warn(`/api/tool returned ${resp.status} — using mock`);
+    } catch (e) {
+      // Backend unreachable (demo mode) → fall through to mock
+      console.warn('Backend unreachable, using mock tool:', e.message);
+    }
+  }
+
+  // Mock fallback — works without any backend or credentials
+  const mocks = {
+    send_email:     `[MOCK EMAIL SENT]\n\n${payload}`,
+    slack_notify:   `[MOCK SLACK MESSAGE]\n\n${payload}`,
+    github_comment: `[MOCK GITHUB COMMENT]\n\n${payload}`,
+  };
+  return mocks[toolName] || `[MOCK TOOL: ${toolName}]\n\n${payload}`;
+}
+
+function detectTool(label) {
+  const l = label.toLowerCase();
+  if (['send email','email','notify via email'].some(k => l.includes(k))) return 'send_email';
+  if (['slack','notify team','post to slack'].some(k => l.includes(k)))   return 'slack_notify';
+  if (['github','pr comment','post comment'].some(k => l.includes(k)))    return 'github_comment';
+  return 'send_email';
+}
+
+// ── Qwen caller ───────────────────────────────────────────────────────────────
+const QWEN_URL = 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions';
+
+async function callQwen(apiKey, system, user, model = 'qwen-plus', temperature = 0.2) {
+  const resp = await fetch(QWEN_URL, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type':  'application/json',
+    },
+    body: JSON.stringify({
+      model, temperature,
+      max_tokens: 1200,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user',   content: user   },
+      ],
+    }),
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  return data.choices[0].message.content;
+}
+
+function parseJSON(text) {
+  text = text.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+  return JSON.parse(text);
+}
+
+// ── Log ───────────────────────────────────────────────────────────────────────
+// Defined once at module level — not rebuilt on every addLog() call
+const LOG_COLORS = {
+  agent: '#7c6dfa',
+  start: '#4a9eff',
+  done:  '#00c9a0',
+  fail:  '#f06060',
+  hitl:  '#f5a623',
+  retry: '#f5a623',
+  info:  '#6b7280',
+};
+
+function addLog(type, msg) {
+  const list = document.getElementById('logList');
+  const placeholder = list.querySelector('.log-empty');
+  if (placeholder) placeholder.remove();
+
+  const now = new Date();
+  const ts  = [now.getHours(), now.getMinutes(), now.getSeconds()]
+                .map(n => String(n).padStart(2, '0')).join(':');
+
+  const el = document.createElement('div');
+  el.style.cssText = `
+    padding: 5px 14px;
+    font-size: 11px;
+    line-height: 1.5;
+    border-left: 2px solid ${LOG_COLORS[type] || LOG_COLORS.info};
+    color: ${type === 'fail' ? '#f06060' : type === 'hitl' ? '#f5a623' : '#dde1ec'};
+  `;
+
+  // Timestamp — safe, no user/model data
+  const tsSpan = document.createElement('span');
+  tsSpan.style.cssText = 'font-family:var(--mono);font-size:10px;color:#373d4d;margin-right:6px';
+  tsSpan.textContent = ts;
+
+  // Message — textContent prevents XSS from Qwen-generated node labels
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = msg;
+
+  el.appendChild(tsSpan);
+  el.appendChild(msgSpan);
+  list.appendChild(el);
+  list.scrollTop = list.scrollHeight;
+}
+
+// ── ArchitectAgent (browser) ──────────────────────────────────────────────────
+async function architectAgent(apiKey, workflow) {
+  const system = `You are ArchitectAgent. Parse a workflow description into a DAG.
+Output ONLY valid JSON, no markdown:
+{"title":"short name","nodes":[{"id":"n1","label":"step name","type":"web_search|qwen_reason|qwen_compose|hitl","input_from":[],"prompt_template":"instruction referencing {output_key} from upstream","output_key":"snake_case","confidence_threshold":0.75}]}
+Rules: 3-6 nodes, one job per node, unique output_keys, input_from lists dependency ids.
+Types: web_search=research/lookup, qwen_reason=analysis/scoring, qwen_compose=writing/drafting, hitl=requires human approval, tool_call=executes an external action (send email, post to Slack, post GitHub comment).`;
+
+  const raw = await callQwen(apiKey, system, workflow, 'qwen-plus', 0.1);
+  return parseJSON(raw);
+}
+
+// ── PlannerAgent (browser) ────────────────────────────────────────────────────
+const TOKEN_ESTIMATES = {
+  web_search:   { input: 600, output: 400 },
+  qwen_reason:  { input: 500, output: 300 },
+  qwen_compose: { input: 500, output: 450 },
+  hitl:         { input: 200, output: 50  },
+};
+
+function plannerAgent(dag) {
+  const nodeIds = new Set((dag.nodes || []).map(n => n.id));
+  const allKeys = new Set((dag.nodes || []).map(n => n.output_key));
+  const warnings = [];
+  let cost = 0;
+
+  (dag.nodes || []).forEach(n => {
+    (n.input_from || []).forEach(dep => {
+      if (!nodeIds.has(dep))
+        warnings.push(`Node ${n.id} depends on '${dep}' which does not exist`);
+    });
+    const refs = [...(n.prompt_template || '').matchAll(/\{(\w+)\}/g)].map(m => m[1]);
+    refs.forEach(ref => {
+      if (!allKeys.has(ref))
+        warnings.push(`Node ${n.id} references '{${ref}}' — supply in run inputs`);
+    });
+    const est  = TOKEN_ESTIMATES[n.type] || TOKEN_ESTIMATES.qwen_reason;
+    cost += (est.input * 0.40 + est.output * 1.20) / 1_000_000;
+  });
+
+  // Cycle detection via DFS — mirrors backend _validate_dag
+  // A cycle causes the browser executor to spin forever
+  const adj = {};
+  (dag.nodes || []).forEach(n => { adj[n.id] = n.input_from || []; });
+  const visited = new Set();
+  const inStack = new Set();
+
+  function hasCycle(nid) {
+    visited.add(nid);
+    inStack.add(nid);
+    for (const dep of (adj[nid] || [])) {
+      if (!visited.has(dep) && hasCycle(dep)) return true;
+      if (inStack.has(dep)) return true;
+    }
+    inStack.delete(nid);
+    return false;
+  }
+
+  for (const nid of Object.keys(adj)) {
+    if (!visited.has(nid) && hasCycle(nid)) {
+      warnings.push(`Cycle detected involving node '${nid}' — executor will hang`);
+      break;
+    }
+  }
+
+  const hardErrors = warnings.filter(w =>
+    w.includes('does not exist') || w.includes('Duplicate') || w.includes('Cycle')
+  );
+
+  return {
+    valid:               hardErrors.length === 0,
+    warnings,
+    estimated_cost_usd:  Math.round(cost * 1_000_000) / 1_000_000,
+  };
+}
+
+// ── Worker (browser) ──────────────────────────────────────────────────────────
+function buildPrompt(template, outputs) {
+  let p = template;
+  Object.entries(outputs).forEach(([k, v]) => {
+    if (v != null) p = p.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v).slice(0, 1500));
+  });
+  return p;
+}
+
+async function runNode(node, sharedOutputs, apiKey) {
+  const prompt = buildPrompt(node.prompt_template, sharedOutputs);
+
+  // HITL: surface for human review, no Qwen call
+  if (node.type === 'hitl') {
+    return { output: prompt, confidence: 0.0 };
+  }
+
+  // tool_call: Qwen formats the payload, then real (or mock) tool executes
+  if (node.type === 'tool_call') {
+    const toolName = detectTool(node.label);
+
+    // Step 1: Qwen formats the content
+    const system = `You are executing workflow step: "${node.label}".
+Prepare the content that will be sent via this tool. Be concise and professional.
+Output ONLY valid JSON, no markdown: {"output":"formatted content to send","confidence":0.95}`;
+    const raw = await callQwen(apiKey, system, prompt, 'qwen-flash', 0.3);
+    let payload = prompt;
+    try { payload = parseJSON(raw).output || prompt; } catch {}
+
+    // Step 2: Route through backend (secrets stay server-side), mock if no backend
+    const toolOutput = await executeTool(toolName, payload);
+    return { output: toolOutput, confidence: 0.95 };
+  }
+
+  const system = `You are executing workflow step: "${node.label}" (type: ${node.type}).
+Complete the task carefully. Output ONLY valid JSON, no markdown:
+{"output":"your result","confidence":0.85}
+Set confidence honestly 0.0-1.0. Low confidence triggers human review.`;
+
+  const userPrompt = node.type === 'web_search'
+    ? `Search the web and answer: ${prompt}`
+    : prompt;
+
+  const raw = await callQwen(apiKey, system, userPrompt, 'qwen-flash', 0.3);
+  try {
+    const r = parseJSON(raw);
+    return { output: r.output || raw, confidence: parseFloat(r.confidence) || 0.85 };
+  } catch {
+    return { output: raw, confidence: 0.75 };
+  }
+}
+
+// ── ReportAgent (browser) ─────────────────────────────────────────────────────
+async function reportAgent(apiKey, dag, nodeData) {
+  const summary = {};
+  Object.entries(nodeData).forEach(([id, d]) => {
+    summary[d.node.label] = {
+      state:       d.state,
+      confidence:  d.confidence,
+      duration_ms: d.duration_ms,
+      output:      String(d.output || '').slice(0, 300),
+    };
+  });
+
+  const done    = Object.values(nodeData).filter(d => d.state === 'done').length;
+  const failed  = Object.values(nodeData).filter(d => d.state === 'failed').length;
+  const skipped = Object.values(nodeData).filter(d => d.state === 'skipped').length;
+  const total   = Object.keys(nodeData).length;
+  const status  = failed === 0 && skipped === 0 ? 'completed' : done > 0 ? 'partial' : 'failed';
+
+  const system = `You are ReportAgent. Summarise this workflow execution.
+Output ONLY valid JSON, no markdown:
+{"title":"workflow name","status":"completed|partial|failed","summary":"2-3 sentence summary of what was accomplished","next_steps":["concrete follow-up action"]}`;
+
+  const user = `Workflow: ${dag.title}\nResults (${done}/${total} done, ${failed} failed, ${skipped} skipped):\n${JSON.stringify(summary, null, 2)}`;
+
+  try {
+    const raw    = await callQwen(apiKey, system, user, 'qwen-plus', 0.3);
+    const report = parseJSON(raw);
+    report.status = status;
+    return report;
+  } catch {
+    return { status, summary: `${done} of ${total} nodes completed.` };
+  }
+}
+
+// ── parseWorkflow ─────────────────────────────────────────────────────────────
+async function parseWorkflow() {
+  const apiKey   = document.getElementById('apiKey').value.trim();
+  const workflow = document.getElementById('workflowInput').value.trim();
+  if (!apiKey)   { toast('Enter your API key first', true); return; }
+  if (!workflow) { toast('Describe a workflow first', true); return; }
+
+  const btn = document.getElementById('parseBtn');
+  btn.textContent = '…'; btn.disabled = true;
+
+  try {
+    addLog('agent', 'ArchitectAgent parsing workflow…');
+    const dag  = await architectAgent(apiKey, workflow);
+    const plan = plannerAgent(dag);
+
+    addLog('agent', `DAG built — ${dag.nodes.length} nodes`);
+    renderGraph(dag);
+
+    // Show plan box
+    const box = document.getElementById('planBox');
+    box.classList.add('visible');
+    document.getElementById('pNodes').textContent = dag.nodes.length;
+    document.getElementById('pCost').textContent  = '$' + plan.estimated_cost_usd.toFixed(5);
+    document.getElementById('pValid').textContent = plan.valid ? '✓ valid' : '⚠ warnings';
+
+    const warnEl = document.getElementById('pWarnings');
+    warnEl.innerHTML = '';
+    plan.warnings.forEach(w => {
+      const wDiv = document.createElement('div');
+      wDiv.className = 'plan-warning';
+      wDiv.textContent = 'ℹ ' + w;
+      warnEl.appendChild(wDiv);
+    });
+
+    toast(`Graph ready — ${dag.nodes.length} nodes, est. $${plan.estimated_cost_usd.toFixed(5)}`);
+  } catch (e) {
+    console.error('Parse error:', e);
+    toast('Failed to parse workflow — check the browser console for details', true);
+    addLog('fail', 'ArchitectAgent failed — check console for details');
+    console.error(e);
+  } finally {
+    btn.textContent = 'Preview'; btn.disabled = false;
+  }
+}
+
+// ── resetExecutionPipeline ───────────────────────────────────────────────────
+// Clears all execution state before a new run.
+// Rejects any dangling HITL promises so they don't fire on the next run.
+function resetExecutionPipeline() {
+  // Reject dangling resolvers first — prevents stale promises firing
+  // on a subsequent run's approve/reject
+  Object.values(FlowState.hitlResolvers).forEach(resolve => resolve(false));
+
+  FlowState.nodeData      = {};
+  FlowState.hitlResolvers = {};
+  FlowState.hitlNodeId    = null;
+
+  // Close overlay if it's still open from a previous run
+  document.getElementById('hitlOverlay').classList.remove('visible');
+}
+
+// ── runWorkflow ───────────────────────────────────────────────────────────────
+async function runWorkflow() {
+  const apiKey   = document.getElementById('apiKey').value.trim();
+  const workflow = document.getElementById('workflowInput').value.trim();
+  if (!apiKey)   { toast('Enter your API key first', true); return; }
+  if (!workflow) { toast('Describe a workflow first', true); return; }
+
+  // Reset UI
+  document.getElementById('logList').innerHTML = '';
+  document.getElementById('reportPane').classList.remove('visible');
+  document.getElementById('detailPane').classList.remove('visible');
+  resetExecutionPipeline();
+
+  const runBtn = document.getElementById('runBtn');
+  runBtn.disabled = true;
+  document.getElementById('runBtnIcon').innerHTML = '<div class="spinner"></div>';
+  document.getElementById('runBtnText').textContent = 'Running…';
+  setStatus('running', 'running');
+
+  try {
+    // Step 1: Parse if we don't have a DAG yet
+    if (!FlowState.dag || FlowState.lastWorkflow !== workflow) {
+      addLog('agent', 'ArchitectAgent parsing workflow…');
+      const dag  = await architectAgent(apiKey, workflow);
+      plannerAgent(dag); // validation only
+      renderGraph(dag);
+      FlowState.lastWorkflow = workflow;
+      addLog('agent', `DAG ready — ${dag.nodes.length} nodes`);
+    }
+
+    const nodes   = FlowState.dag.nodes || [];
+    const nodeMap = Object.fromEntries(nodes.map(n => [n.id, n]));
+    const shared  = {};   // shared output context
+    const done    = new Set();
+
+    addLog('info', `Run started — ${nodes.length} nodes queued`);
+
+    // ── Topological parallel executor ─────────────────────────────────────────
+    while (done.size < nodes.length) {
+      // Find all nodes whose deps are satisfied and aren't running/done
+      const ready = nodes.filter(n =>
+        !done.has(n.id) &&
+        FlowState.nodeData[n.id]?.state !== 'running' &&
+        FlowState.nodeData[n.id]?.state !== 'waiting_human' &&
+        (n.input_from || []).every(dep => done.has(dep))
+      );
+
+      if (ready.length === 0) {
+        await new Promise(r => setTimeout(r, 80));
+        continue;
+      }
+
+      // Fire ready nodes in parallel
+      await Promise.all(ready.map(async node => {
+        const t0 = Date.now();
+        updateNodeState(node.id, 'running');
+        addLog('start', `▶ ${node.label} [${node.type}]`);
+
+        try {
+          const result = await runNode(node, shared, apiKey);
+          const { output, confidence } = result;
+
+          // HITL gate
+          if (node.type === 'hitl' || confidence < (node.confidence_threshold || 0.7)) {
+            updateNodeState(node.id, 'waiting_human', { output, confidence });
+            addLog('hitl', `⚠ ${node.label} — confidence ${Math.round(confidence * 100)}%, awaiting review`);
+            showHITL(node.id, node.label, output, confidence);
+
+            // Wait for human decision with 5-minute timeout
+            // Without timeout, closing the overlay without clicking leaves the executor spinning
+            const approved = await Promise.race([
+              new Promise(resolve => { FlowState.hitlResolvers[node.id] = resolve; }),
+              new Promise(resolve => setTimeout(() => resolve(false), 300_000)),
+            ]);
+
+            if (!approved) {
+              updateNodeState(node.id, 'skipped');
+              addLog('info', `↷ ${node.label} skipped`);
+              done.add(node.id);
+              return;
+            }
+          }
+
+          const duration_ms = Date.now() - t0;
+          shared[node.output_key] = output;
+          FlowState.nodeData[node.id].output = output;
+          updateNodeState(node.id, 'done', { confidence, duration_ms });
+          addLog('done', `✓ ${node.label} — ${Math.round(confidence * 100)}% · ${duration_ms}ms`);
+          done.add(node.id);
+
+        } catch (e) {
+          updateNodeState(node.id, 'failed', { error: e.message });
+          console.error(`Node ${node.label} failed:`, e);
+          addLog('fail', `✗ ${node.label} — step failed (see console)`);
+          done.add(node.id);
+        }
+      }));
+    }
+
+    // Step 3: ReportAgent
+    addLog('agent', 'ReportAgent generating summary…');
+    const report = await reportAgent(apiKey, FlowState.dag, FlowState.nodeData);
+    addLog('done', `✓ Report complete — ${report.status}`);
+
+    // Save to history + store for export
+    saveRun(FlowState.dag, FlowState.nodeData, report);
+    FlowState.lastReport = report;
+
+    // Show report pane
+    const chip = document.getElementById('reportChip');
+    chip.textContent = report.status;
+    chip.className   = `status-chip ${report.status}`;
+    document.getElementById('reportSummary').textContent = report.summary || '';
+    document.getElementById('reportPane').classList.add('visible');
+
+    setStatus('done', 'done');
+    toast('Workflow complete');
+
+  } catch (e) {
+    addLog('fail', 'Pipeline execution failed — check console for details');
+    setStatus('error', 'error');
+    console.error('Run error:', e);
+    toast('Workflow run failed — check the browser console for details', true);
+    console.error(e);
+  } finally {
+    runBtn.disabled = false;
+    document.getElementById('runBtnIcon').textContent = '▶';
+    document.getElementById('runBtnText').textContent = 'Execute';
+  }
+}
+</script>
+
+
+<!-- History modal -->
+<div class="modal-backdrop" id="historyModal">
+  <div class="history-modal">
+    <div class="history-sidebar">
+      <div class="history-sidebar-head">
+        <span class="history-sidebar-title">Past Runs</span>
+        <button class="history-clear-btn" onclick="clearHistory()">Clear all</button>
+      </div>
+      <div class="history-run-list" id="historyRunList">
+        <div class="history-empty">No runs yet.<br>Execute a workflow to see history.</div>
+      </div>
+    </div>
+    <div class="history-detail">
+      <div class="history-detail-head">
+        <div class="history-detail-title" id="historyDetailTitle">Select a run</div>
+        <button class="modal-close-btn" onclick="closeHistory()">✕</button>
+      </div>
+      <div class="history-detail-body" id="historyDetailBody">
+        <div class="history-placeholder">← Select a run to view details</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Comparison modal -->
+<div class="modal-backdrop" id="compareModal">
+  <div class="compare-modal">
+    <div class="compare-modal-head">
+      <div class="compare-modal-title">
+        ⚡ Single Agent vs Multi-Agent
+        <span class="compare-modal-subtitle">— same workflow, different approaches</span>
+      </div>
+      <button class="modal-close-btn" onclick="closeComparison()">✕</button>
+    </div>
+
+    <div class="compare-cols">
+      <!-- Single agent col -->
+      <div class="compare-col">
+        <div class="compare-col-head">
+          <span class="compare-col-label single">🤖 Single Agent (Baseline)</span>
+          <span class="compare-col-meta" id="singleMeta">—</span>
+        </div>
+        <div class="compare-col-body" id="singleBody">
+          <div class="compare-status">
+            <div class="compare-spinner"></div>
+            Running single agent…
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-agent col -->
+      <div class="compare-col">
+        <div class="compare-col-head">
+          <span class="compare-col-label multi">⚡ FlowPilot Multi-Agent</span>
+          <span class="compare-col-meta" id="multiMeta">waiting…</span>
+        </div>
+        <div class="compare-col-body" id="multiBody">
+          <div class="compare-status" id="multiStatus">
+            <span style="color:var(--text3)">Starts after single agent completes…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-footer">
+      <span class="compare-score-label">Quality Score</span>
+      <div class="compare-scores">
+        <div class="compare-score-item">
+          <div class="compare-score-bar-wrap">
+            <div class="compare-score-bar single" id="singleScoreBar" style="width:0%"></div>
+          </div>
+          <span class="compare-score-val single" id="singleScoreVal">—</span>
+        </div>
+        <div class="compare-score-item">
+          <div class="compare-score-bar-wrap">
+            <div class="compare-score-bar multi" id="multiScoreBar" style="width:0%"></div>
+          </div>
+          <span class="compare-score-val multi" id="multiScoreVal">—</span>
+        </div>
+      </div>
+      <div class="compare-winner" id="compareWinner"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Settings modal -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="settings-modal">
+    <div class="settings-modal-head">
+      <div class="settings-modal-title">⚙️ Settings</div>
+      <button class="modal-close-btn" onclick="closeSettings()">✕</button>
+    </div>
+
+    <div class="settings-modal-body">
+
+      <div class="settings-section">
+        <div class="settings-section-label">Qwen Cloud</div>
+        <div class="settings-field">
+          <label class="settings-field-label">API Key</label>
+          <input type="password" class="settings-input" id="apiKey"
+            placeholder="sk-xxxxxxxxxxxx"
+            oninput="saveSettingsToStorage()">
+          <div class="settings-field-hint">
+            Get your key from <a href="https://dashscope.console.aliyun.com/" target="_blank">DashScope Console</a>.
+            Stored in session memory only — cleared when you close this tab.
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-label">
+          Tool Integrations
+          <span class="tools-connected" id="toolsConnected" style="margin-left:8px">connected</span>
+        </div>
+        <div class="settings-field-hint" style="margin-bottom:4px">
+          Tool credentials (Mailgun, Slack, GitHub) are configured as server environment
+          variables — they never pass through the browser. In demo mode (no backend),
+          tool nodes produce realistic mock output automatically.
+        </div>
+        <div class="settings-field-hint" style="color:var(--teal)">
+          To enable real tool execution: set MAILGUN_KEY, SLACK_WEBHOOK, GITHUB_TOKEN
+          env vars on your Alibaba Cloud ECS instance before starting the server.
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
